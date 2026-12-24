@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"الرئيسية — أثر"},{"path":"/years/:year","title":"فصول السنة الدراسية — أثر"},{"path":"/years/:year/:term","title":"مواد الفصل الدراسي — أثر"},{"path":"/subjects/:id","title":"موضوعات المادة — أثر"},{"path":"/about","title":"عن Mr Eslam — أثر"},{"path":"/admin","title":"لوحة الإدارة — أثر"}]}
