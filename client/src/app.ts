@@ -1,14 +1,14 @@
 // @ts-nocheck
-import { createIcons, Activity, ArrowLeft, ArrowRight, Baby, BellRing, Bone, BookOpen, BookOpenCheck, BookOpenText, Brain, BriefcaseMedical, Check, ChevronLeft, ClipboardCheck, Compass, Download, ExternalLink, FileCheck2, FileText, FlaskConical, Flower2, FolderOpen, GraduationCap, HeartHandshake, HeartPulse, History, Home, Info, LoaderCircle, Maximize2, MessageCircle, Microscope, Minimize2, Minus, Monitor, Moon, Play, PlayCircle, Plus, PlusCircle, Search, Send, Share2, ShieldPlus, SlidersHorizontal, Smartphone, Sparkles, Star, Stethoscope, Sun, UploadCloud, Users, X } from 'lucide';
+import { createIcons, Bookmark, Menu, Share, SquarePlus, Bell, BellOff, Activity, ArrowLeft, ArrowRight, Baby, BellRing, Bone, BookOpen, BookOpenCheck, BookOpenText, Brain, BriefcaseMedical, Check, ChevronLeft, ClipboardCheck, Compass, Download, ExternalLink, FileCheck2, FileText, FlaskConical, Flower2, FolderOpen, GraduationCap, HeartHandshake, HeartPulse, History, Home, Info, LoaderCircle, Maximize2, MessageCircle, Microscope, Minimize2, Minus, Monitor, Moon, Play, PlayCircle, Plus, PlusCircle, Search, Send, Share2, ShieldPlus, SlidersHorizontal, Smartphone, Sparkles, Star, Stethoscope, Sun, UploadCloud, Users, X } from 'lucide';
 
-const PICKED = { Activity, ArrowLeft, ArrowRight, Baby, BellRing, Bone, BookOpen, BookOpenCheck, BookOpenText, Brain, BriefcaseMedical, Check, ChevronLeft, ClipboardCheck, Compass, Download, ExternalLink, FileCheck2, FileText, FlaskConical, Flower2, FolderOpen, GraduationCap, HeartHandshake, HeartPulse, History, Home, Info, LoaderCircle, Maximize2, MessageCircle, Microscope, Minimize2, Minus, Monitor, Moon, Play, PlayCircle, Plus, PlusCircle, Search, Send, Share2, ShieldPlus, SlidersHorizontal, Smartphone, Sparkles, Star, Stethoscope, Sun, UploadCloud, Users, X };
+const PICKED = { Bookmark, Menu, Share, SquarePlus, Bell, BellOff, Activity, ArrowLeft, ArrowRight, Baby, BellRing, Bone, BookOpen, BookOpenCheck, BookOpenText, Brain, BriefcaseMedical, Check, ChevronLeft, ClipboardCheck, Compass, Download, ExternalLink, FileCheck2, FileText, FlaskConical, Flower2, FolderOpen, GraduationCap, HeartHandshake, HeartPulse, History, Home, Info, LoaderCircle, Maximize2, MessageCircle, Microscope, Minimize2, Minus, Monitor, Moon, Play, PlayCircle, Plus, PlusCircle, Search, Send, Share2, ShieldPlus, SlidersHorizontal, Smartphone, Sparkles, Star, Stethoscope, Sun, UploadCloud, Users, X };
 const refreshIcons = () => createIcons({ icons: PICKED });
 
 const ACADEMIC_YEARS = [
-  { number: 1, label: 'السنة الأولى', terms: [{ key: 'semester-1', label: 'الترم الأول' }, { key: 'semester-2', label: 'الترم الثاني' }] },
-  { number: 2, label: 'السنة الثانية', terms: [{ key: 'semester-1', label: 'الترم الأول' }, { key: 'semester-2', label: 'الترم الثاني' }] },
-  { number: 3, label: 'السنة الثالثة', terms: [{ key: 'women', label: 'ترم نسا' }, { key: 'children', label: 'ترم أطفال' }] },
-  { number: 4, label: 'السنة الرابعة', terms: [{ key: 'psychology-management', label: 'ترم نفسية وإدارة' }, { key: 'geriatrics-community', label: 'ترم مسنين وصحة مجتمع' }] },
+  { number: 1, label: 'الفرقة الأولى', terms: [{ key: 'semester-1', label: 'الترم الأول' }, { key: 'semester-2', label: 'الترم الثاني' }] },
+  { number: 2, label: 'الفرقة الثانية', terms: [{ key: 'semester-1', label: 'الترم الأول' }, { key: 'semester-2', label: 'الترم الثاني' }] },
+  { number: 3, label: 'الفرقة الثالثة', terms: [{ key: 'women', label: 'ترم نسا' }, { key: 'children', label: 'ترم أطفال' }] },
+  { number: 4, label: 'الفرقة الرابعة', terms: [{ key: 'psychology-management', label: 'ترم نفسية وإدارة' }, { key: 'geriatrics-community', label: 'ترم مسنين وصحة مجتمع' }] },
 ];
 
 const CATALOG_URL = import.meta.env.VITE_CATALOG_URL || '/api/catalog';
@@ -106,12 +106,23 @@ function persist() {
   } catch {}
 }
 
-const hasReader = (m) => (m.pdfs.length + m.videos.length) > 0;
+const directPdfs = (m) => m.pdfs.filter((p) => !p.driveId);
+// The in-site reader is used only for videos, direct PDFs, or several files. A single Drive PDF opens on Drive.
+const hasReader = (m) => directPdfs(m).length > 0 || m.videos.length > 0 || m.pdfs.length > 1;
+const singleLink = (m) => (m.pdfs.length === 1 ? m.pdfs[0].url : m.drive_url);
+let lastToggled = '';
+let animateNext = true;
 const getYearObj = (n) => ACADEMIC_YEARS.find((y) => y.number === Number(n));
 const getTermObj = (y, t) => getYearObj(y)?.terms.find((item) => item.key === t);
 const getSubject = (id) => SUBJECTS.find((s) => s.id === id);
 const getSummary = (id) => SUMMARIES.find((m) => m.id === id);
-const linkFor = (m) => hasReader(m) ? `${location.origin}/#/read/${m.id}` : m.drive_url;
+const linkFor = (m) => hasReader(m) ? `${location.origin}/#/read/${m.id}` : singleLink(m);
+function openSummary(id) {
+  const m = getSummary(id);
+  if (!m) return;
+  if (hasReader(m)) navigate('reader', { summaryId: id });
+  else { const u = singleLink(m); if (u) window.open(u, '_blank', 'noopener'); }
+}
 
 function applyTheme() {
   document.documentElement.classList.toggle('dark', state.dark);
@@ -123,6 +134,7 @@ function toggleTheme() {
   state.dark = !state.dark;
   persist();
   applyTheme();
+  refreshMenu();
 }
 
 function toggleFavorite(id, label) {
@@ -132,6 +144,8 @@ function toggleFavorite(id, label) {
     showToast(`تمت إزالة ${label} من المفضلة`);
   } else {
     state.favorites.push(id);
+    lastToggled = id;
+    setTimeout(() => { lastToggled = ''; }, 700);
     showToast(`تم حفظ ${label} في المفضلة`);
   }
   persist();
@@ -250,9 +264,10 @@ function updateNav() {
 function renderSummaryCard(item) {
   const subj = getSubject(item.subjectId);
   const isFav = state.favorites.includes(item.id);
-  const readerAvailable = hasReader(item);
+  const pop = lastToggled === item.id ? ' fav-pop' : '';
+  const external = !hasReader(item);
   return `
-    <article class="card card-interactive p-4">
+    <article class="card card-interactive press p-4 cursor-pointer" role="link" tabindex="0" onclick="openSummary('${item.id}')" onkeydown="if(event.key==='Enter'){openSummary('${item.id}')}">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
@@ -262,29 +277,17 @@ function renderSummaryCard(item) {
           </div>
           <h3 class="font-heading text-[15px] font-bold leading-snug">${item.title}</h3>
           ${item.english_title ? `<p class="text-[11px] mt-0.5 mb-2.5" dir="ltr" style="color: var(--text-muted); text-align: right;">${item.english_title}</p>` : '<div class="mb-2.5"></div>'}
-
           <div class="flex flex-wrap items-center gap-2">
-            ${readerAvailable ? `
-              <button type="button" onclick="navigate('reader', { summaryId: '${item.id}' })" class="btn-primary inline-flex items-center gap-1.5 px-3.5 h-9 text-xs">
-                <i data-lucide="book-open-text" class="w-3.5 h-3.5"></i>
-                اقرأ جوه أثر
-              </button>
-              ${item.pdfs.length ? `<span class="inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="file-text" class="w-3 h-3"></i> PDF${item.pdfs.length > 1 ? ` ×${item.pdfs.length}` : ''}</span>` : ''}
-              ${item.videos.length ? `<span class="inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold" style="background: var(--video-soft); color: var(--video);"><i data-lucide="play-circle" class="w-3 h-3"></i> فيديو${item.videos.length > 1 ? ` ×${item.videos.length}` : ''}</span>` : ''}
-            ` : `
-              <a href="${esc(item.drive_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border text-xs font-bold transition" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);">
-                <i data-lucide="external-link" class="w-3.5 h-3.5" style="color: var(--primary);"></i>
-                فتح على Drive
-</a>
-            `}
+            ${item.pdfs.length ? `<span class="inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="file-text" class="w-3 h-3"></i> PDF${item.pdfs.length > 1 ? ` ×${item.pdfs.length}` : ''}</span>` : ''}
+            ${item.videos.length ? `<span class="inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold" style="background: var(--video-soft); color: var(--video);"><i data-lucide="play-circle" class="w-3 h-3"></i> فيديو${item.videos.length > 1 ? ` ×${item.videos.length}` : ''}</span>` : ''}
+            ${external ? `<span class="inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-[11px] font-bold" style="background: var(--surface-alt); color: var(--text-muted);"><i data-lucide="external-link" class="w-3 h-3"></i> يفتح على Drive</span>` : ''}
           </div>
         </div>
-
         <div class="flex flex-col gap-1.5 shrink-0">
-          <button type="button" onclick="toggleFavorite('${item.id}', 'التلخيص')" class="icon-btn !w-9 !h-9" aria-label="حفظ في المفضلة">
-            <i data-lucide="star" class="w-4 h-4" style="${isFav ? 'color: var(--gold); fill: var(--gold);' : ''}"></i>
+          <button type="button" onclick="event.stopPropagation(); toggleFavorite('${item.id}', 'التلخيص')" class="icon-btn !w-9 !h-9" aria-label="حفظ في المفضلة">
+            <i data-lucide="bookmark" class="w-4 h-4${pop}" style="${isFav ? 'color: var(--yellow); fill: var(--yellow);' : ''}"></i>
           </button>
-          <button type="button" onclick="copyText(this.dataset.url, 'تم نسخ رابط التلخيص')" data-url="${esc(linkFor(item))}" class="icon-btn !w-9 !h-9" aria-label="نسخ الرابط">
+          <button type="button" onclick="event.stopPropagation(); copyText(this.dataset.url, 'تم نسخ رابط التلخيص')" data-url="${esc(linkFor(item))}" class="icon-btn !w-9 !h-9" aria-label="نسخ الرابط">
             <i data-lucide="share-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -292,7 +295,6 @@ function renderSummaryCard(item) {
     </article>
   `;
 }
-
 
 function renderSearchResults() {
   const box = document.getElementById('searchResultsBox');
@@ -333,7 +335,6 @@ function renderHome() {
     <div class="space-y-6">
       <!-- Calm Search-First Header -->
       <section class="pt-1">
-        <h1 class="font-heading text-2xl sm:text-3xl font-extrabold leading-tight">مكتبة أثر الدراسية</h1>
 
         <div class="search-shell flex items-center gap-2.5 px-4 h-14">
           <i data-lucide="search" class="w-5 h-5 shrink-0" style="color: var(--primary);"></i>
@@ -382,7 +383,7 @@ function renderHome() {
       <!-- 4 Academic Years -->
       <section>
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-heading text-lg font-extrabold">السنوات الدراسية</h2>
+          <h2 class="font-heading text-lg font-extrabold">الفرق الدراسية</h2>
         </div>
         <div class="year-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${ACADEMIC_YEARS.map(y => {
@@ -491,7 +492,7 @@ function renderTerm() {
                 </div>
               </button>
               <button type="button" onclick="toggleFavorite('${s.id}', 'المادة')" class="icon-btn !w-9 !h-9 shrink-0" aria-label="حفظ المادة">
-                <i data-lucide="star" class="w-4 h-4" style="${isFav ? 'color: var(--gold); fill: var(--gold);' : ''}"></i>
+                <i data-lucide="bookmark" class="w-4 h-4" style="${isFav ? 'color: var(--yellow); fill: var(--yellow);' : ''}"></i>
               </button>
             </div>
           `;
@@ -527,7 +528,7 @@ function renderSubject() {
           <h1 class="font-heading text-2xl font-extrabold mt-0.5">${s.name}</h1>
         </div>
         <button type="button" onclick="toggleFavorite('${s.id}', 'المادة')" class="icon-btn shrink-0" aria-label="حفظ المادة">
-          <i data-lucide="star" class="w-[18px] h-[18px]" style="${isFav ? 'color: var(--gold); fill: var(--gold);' : ''}"></i>
+          <i data-lucide="bookmark" class="w-[18px] h-[18px]" style="${isFav ? 'color: var(--yellow); fill: var(--yellow);' : ''}"></i>
         </button>
       </div>
 
@@ -573,7 +574,7 @@ function renderFavorites() {
                     <span class="font-heading text-sm font-bold truncate">${s.name}</span>
                   </button>
                   <button type="button" onclick="toggleFavorite('${s.id}', 'المادة')" class="icon-btn !w-8 !h-8">
-                    <i data-lucide="star" class="w-4 h-4" style="color: var(--gold); fill: var(--gold);"></i>
+                    <i data-lucide="bookmark" class="w-4 h-4" style="color: var(--yellow); fill: var(--yellow);"></i>
                   </button>
                 </div>
               `).join('')}
@@ -641,12 +642,14 @@ function navigate(view, params = {}) {
   if (params.summaryId) openReaderState(params.summaryId);
   const h = hashFor();
   if (location.hash !== h) { skipHash = true; location.hash = h; }
+  animateNext = true;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 window.addEventListener('hashchange', () => {
   if (skipHash) { skipHash = false; return; }
   applyHash();
+  animateNext = true;
   render();
   window.scrollTo({ top: 0 });
 });
@@ -692,7 +695,7 @@ function readerTopHtml(m, subj) {
           ${state.readerFocus ? 'إنهاء التركيز' : 'وضع التركيز'}
         </button>
         <button type="button" onclick="toggleFavorite('${m.id}', 'التلخيص')" class="icon-btn" aria-label="حفظ في المفضلة">
-          <i data-lucide="star" class="w-4 h-4" style="${isFav ? 'color: var(--gold); fill: var(--gold);' : ''}"></i>
+          <i data-lucide="bookmark" class="w-4 h-4" style="${isFav ? 'color: var(--yellow); fill: var(--yellow);' : ''}"></i>
         </button>
         <button type="button" onclick="copyText(this.dataset.url, 'تم نسخ رابط التلخيص')" data-url="${esc(linkFor(m))}" class="icon-btn" aria-label="مشاركة">
           <i data-lucide="share-2" class="w-4 h-4"></i>
@@ -759,15 +762,14 @@ function releaseMedia() {
   media = { key: '', el: null, unmount: null, dead: false };
 }
 function driveEmbedHtml(cur) {
-  const link = 'inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border text-xs font-bold';
-  const sty = 'background: var(--surface-alt); border-color: var(--border); color: var(--text);';
   return `
-    <div class="card overflow-hidden">
-      <div class="flex flex-wrap items-center gap-2 p-2.5 border-b" style="border-color: var(--border);">
-        <a href="https://drive.google.com/uc?export=download&amp;id=${cur.driveId}" target="_blank" rel="noopener" class="${link}" style="${sty}"><i data-lucide="download" class="w-3.5 h-3.5"></i> تحميل</a>
-        <a href="${esc(cur.url)}" target="_blank" rel="noopener" class="${link}" style="${sty}"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> فتح في Drive (للطباعة)</a>
+    <div class="card p-6 text-center space-y-4">
+      <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="file-text" class="w-7 h-7"></i></div>
+      <div class="font-heading font-bold text-[15px]">${cur.title}</div>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <a href="${esc(cur.url)}" target="_blank" rel="noopener" class="btn-primary inline-flex items-center justify-center gap-2 px-6 h-12 text-sm"><i data-lucide="external-link" class="w-4 h-4"></i> فتح الملف</a>
+        <a href="https://drive.google.com/uc?export=download&amp;id=${cur.driveId}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-2xl border text-sm font-bold" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"><i data-lucide="download" class="w-4 h-4"></i> تحميل</a>
       </div>
-      <iframe class="reader-frame" src="https://drive.google.com/file/d/${cur.driveId}/preview" title="${cur.title}" allow="fullscreen"></iframe>
     </div>`;
 }
 function videoEmbedHtml(cur) {
@@ -821,15 +823,15 @@ function render() {
     releaseMedia();
     root.innerHTML = loadError
       ? panel('تعذّر تحميل المحتوى الآن.<br><button type="button" onclick="loadCatalog()" class="btn-primary mt-4 px-5 h-10 text-xs">إعادة المحاولة</button>')
-      : panel('جاري التحميل...');
+      : '<div class="space-y-3">' + '<div class="card skeleton" style="height:88px"></div>'.repeat(4) + '</div>';
     updateNav();
     return;
   }
   const rm = state.view === 'reader' ? getSummary(state.selectedSummaryId) : null;
   const missing = (state.view === 'subject' && !getSubject(state.selectedSubjectId)) || (state.view === 'reader' && (!rm || !hasReader(rm)));
   if (state.view !== 'reader' || missing) releaseMedia();
-  if (missing) root.innerHTML = panel('المحتوى المطلوب غير متاح هنا.<br>' + (rm && rm.drive_url
-    ? `<a href="${esc(rm.drive_url)}" target="_blank" rel="noopener" class="btn-primary inline-flex items-center mt-4 px-5 h-10 text-xs">فتح على Drive</a>`
+  if (missing) root.innerHTML = panel('المحتوى المطلوب غير متاح هنا.<br>' + (rm && singleLink(rm)
+    ? `<a href="${esc(singleLink(rm))}" target="_blank" rel="noopener" class="btn-primary inline-flex items-center mt-4 px-5 h-10 text-xs">فتح على Drive</a>`
     : '<button type="button" onclick="navigate(\'home\')" class="btn-primary mt-4 px-5 h-10 text-xs">الرئيسية</button>'));
   else if (state.view === 'home') root.innerHTML = renderHome();
   else if (state.view === 'year') root.innerHTML = renderYear();
@@ -838,6 +840,8 @@ function render() {
   else if (state.view === 'reader') root.innerHTML = renderReader();
   else if (state.view === 'favorites') root.innerHTML = renderFavorites();
   else if (state.view === 'about') root.innerHTML = renderAbout();
+  if (animateNext && root.firstElementChild) root.firstElementChild.classList.add('anim-in');
+  animateNext = false;
   if (state.view === 'reader' && !missing) mountReaderMedia();
   if (state.view === 'home' && state.search) renderSearchResults();
   updateNav();
@@ -941,6 +945,82 @@ async function submitSuggestion(e) {
   btn.disabled = false;
 }
 
+
+// ---------------------------------------------------------------- menu + install
+let deferredPrompt = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; refreshMenu(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; refreshMenu(); showToast('تم تثبيت أثر'); });
+
+const menuRowCls = 'w-full flex items-center gap-3 px-4 h-14 text-right transition active:opacity-70';
+function menuRow(icon, label, onclick, trailing = '') {
+  return `<button type="button" onclick="${onclick}" class="${menuRowCls}">
+    <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="${icon}" class="w-[18px] h-[18px]"></i></span>
+    <span class="flex-1 text-sm font-bold">${label}</span>${trailing}
+  </button>`;
+}
+function renderMenuBody() {
+  const y = getYearObj(state.myTerm.year);
+  const tm = getTermObj(state.myTerm.year, state.myTerm.term);
+  const sw = `<span class="relative inline-block w-11 h-6 rounded-full shrink-0" style="background: ${state.dark ? 'var(--primary)' : 'var(--border)'};"><span class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all" style="${state.dark ? 'right: 2px;' : 'right: 22px;'}"></span></span>`;
+  const rows = [];
+  if (!isStandalone()) rows.push(menuRow('smartphone', 'تثبيت التطبيق', 'installApp()'));
+  rows.push(menuRow('plus-circle', 'اقترح ملخص', 'closeMenu(); openSuggestModal()'));
+  rows.push(menuRow('info', 'عن Mr Eslam', "closeMenu(); navigate('about')"));
+  rows.push(menuRow(state.dark ? 'sun' : 'moon', 'الوضع الليلي', 'toggleTheme()', sw));
+  return `
+    <button type="button" onclick="closeMenu(); openTermPicker()" class="card press w-full p-4 text-right flex items-center gap-3">
+      <span class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="compass" class="w-5 h-5"></i></span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-[11px] font-bold" style="color: var(--text-muted);">فرقتك وترمك</span>
+        <span class="block text-sm font-extrabold truncate">${y ? y.label : ''} · ${tm ? tm.label : ''}</span>
+      </span>
+      <i data-lucide="chevron-left" class="w-4 h-4 shrink-0" style="color: var(--text-muted);"></i>
+    </button>
+    <div class="card divide-y" style="--tw-divide-color: var(--border);">${rows.join('')}</div>`;
+}
+function refreshMenu() {
+  const body = document.getElementById('menuBody');
+  const drawer = document.getElementById('menuDrawer');
+  if (!body || !drawer || drawer.classList.contains('hidden')) return;
+  body.innerHTML = renderMenuBody();
+  refreshIcons();
+}
+function openMenu() {
+  document.getElementById('menuBody').innerHTML = renderMenuBody();
+  document.getElementById('menuDrawer').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  refreshIcons();
+}
+function closeMenu() {
+  document.getElementById('menuDrawer').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function openInfo(title, bodyHtml) {
+  document.getElementById('infoTitle').textContent = title;
+  document.getElementById('infoBody').innerHTML = bodyHtml;
+  document.getElementById('infoModal').classList.remove('hidden');
+  refreshIcons();
+}
+function closeInfo() { document.getElementById('infoModal').classList.add('hidden'); }
+async function installApp() {
+  if (deferredPrompt) {
+    const p = deferredPrompt;
+    deferredPrompt = null;
+    p.prompt();
+    try { await p.userChoice; } catch {}
+    refreshMenu();
+    return;
+  }
+  closeMenu();
+  const step = (n, icon, text) => `<li class="flex items-start gap-3"><span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-extrabold" style="background: var(--primary-soft); color: var(--primary);">${n}</span><span class="text-sm leading-relaxed pt-1">${text}</span></li>`;
+  openInfo('تثبيت أثر على جهازك', isIOS()
+    ? `<ol class="space-y-4">${step(1, '', 'افتح الموقع من متصفح <b>Safari</b>.')}${step(2, '', 'اضغط زر <b>المشاركة</b> في شريط المتصفح.')}${step(3, '', 'اختار <b>إضافة إلى الشاشة الرئيسية</b>، وبعدها <b>إضافة</b>.')}</ol>`
+    : `<ol class="space-y-4">${step(1, '', 'افتح قائمة المتصفح (النقط الثلاث ⋮).')}${step(2, '', 'اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.')}</ol>`);
+}
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
 // ---------------------------------------------------------------- boot
 async function loadCatalog() {
   loadError = false;
@@ -969,9 +1049,10 @@ Object.assign(window, {
   openSuggestModal, closeSuggestModal, onSuggestYearChange, onSuggestTermChange, submitSuggestion,
   toggleTheme, toggleFavorite, copyText, showToast, renderSearchResults,
   toggleReaderFocus, setReaderKind, setReaderItem,
+  openSummary, openMenu, closeMenu, openInfo, closeInfo, installApp,
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeTermPicker(); closeSuggestModal(); }
+  if (e.key === 'Escape') { closeTermPicker(); closeSuggestModal(); closeMenu(); closeInfo(); }
 });
 applyTheme();
 applyHash();

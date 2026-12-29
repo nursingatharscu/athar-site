@@ -4,7 +4,26 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>أثر | نلتقي لنرتقي ونترك أثراً</title>
-<meta name="theme-color" content="#1a5c5a" />
+<meta name="theme-color" content="#14756a" />
+<meta name="description" content="أثر: ملخصاتك الدراسية في مكان واحد. نلتقي لنرتقي ونترك أثراً." />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="أثر" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="ar_AR" />
+<meta property="og:site_name" content="أثر" />
+<meta property="og:title" content="أثر | نلتقي لنرتقي ونترك أثراً" />
+<meta property="og:description" content="ملخصاتك الدراسية في مكان واحد." />
+<meta property="og:url" content="https://nursing-athar-scu.vercel.app/" />
+<meta property="og:image" content="https://nursing-athar-scu.vercel.app/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="أثر | نلتقي لنرتقي ونترك أثراً" />
+<meta name="twitter:description" content="ملخصاتك الدراسية في مكان واحد." />
+<meta name="twitter:image" content="https://nursing-athar-scu.vercel.app/og-image.png" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,19 +43,11 @@
           <button type="button" data-nav="home" onclick="navigate('home')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition">الرئيسية</button>
           <button type="button" data-nav="myterm" onclick="openMyTerm()" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition">مواد ترمي</button>
           <button type="button" data-nav="favorites" onclick="navigate('favorites')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition">المفضلة</button>
-          <button type="button" data-nav="about" onclick="navigate('about')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition">عن Mr Eslam</button>
         </nav>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <button type="button" onclick="openSuggestModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-10 rounded-xl text-xs font-extrabold border transition active:scale-95" style="background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 40%, transparent); color: var(--gold);">
-            <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
-            <span class="whitespace-nowrap">اقترح ملخص</span>
-          </button>
-          <button type="button" onclick="openTermPicker()" class="icon-btn" title="اختيار سنتك وترمك" aria-label="اختيار سنتك وترمك">
-            <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i>
-          </button>
-          <button id="themeBtn" type="button" onclick="toggleTheme()" class="icon-btn" aria-label="تبديل المظهر">
-            <i data-lucide="moon" class="w-[18px] h-[18px]"></i>
+          <button type="button" onclick="openMenu()" class="icon-btn" aria-label="القائمة" title="القائمة">
+            <i data-lucide="menu" class="w-[20px] h-[20px]"></i>
           </button>
         </div>
       </div>
@@ -50,7 +61,7 @@
     <!-- Footer -->
     <footer class="border-t py-6 px-4 text-center text-xs pb-24 md:pb-6" style="border-color: var(--border); color: var(--text-muted);">made by MR Eslam Ashraf</footer>
 
-    <!-- Mobile Thumb-Zone Bottom Bar (4 relaxed items) -->
+    <!-- Mobile Thumb-Zone Bottom Bar (3 items) -->
     <nav class="mobile-nav fixed md:hidden bottom-0 inset-x-0 z-30 flex items-center justify-around px-2 pt-1.5 gap-1">
       <button type="button" data-mnav="home" onclick="navigate('home')" class="mobile-nav-item">
         <i data-lucide="home" class="w-5 h-5"></i>
@@ -61,13 +72,9 @@
         <span>مواد ترمي</span>
       </button>
       <button type="button" data-mnav="favorites" onclick="navigate('favorites')" class="mobile-nav-item relative">
-        <i data-lucide="star" class="w-5 h-5"></i>
+        <i data-lucide="bookmark" class="w-5 h-5"></i>
         <span>المفضلة</span>
         <span id="favDot" class="hidden absolute top-1.5 left-1/4 w-2 h-2 rounded-full" style="background: var(--gold);"></span>
-      </button>
-      <button type="button" data-mnav="about" onclick="navigate('about')" class="mobile-nav-item">
-        <i data-lucide="info" class="w-5 h-5"></i>
-        <span>عن Mr Eslam</span>
       </button>
     </nav>
   </div>
@@ -76,7 +83,7 @@
   <div class="drawer-panel w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
     <div class="w-12 h-1.5 rounded-full mx-auto mb-4" style="background: var(--border);"></div>
     <div class="flex items-center justify-between mb-4">
-      <h3 class="font-heading text-lg font-extrabold">سنتك وترمك</h3>
+      <h3 class="font-heading text-lg font-extrabold">فرقتك وترمك</h3>
       <button type="button" onclick="closeTermPicker()" class="icon-btn" aria-label="إغلاق"><i data-lucide="x" class="w-[18px] h-[18px]"></i></button>
     </div>
     <form id="termPrefsForm" onsubmit="saveTermPreferences(event)" class="space-y-4">
@@ -93,32 +100,59 @@
 </div>
 
 <div id="suggestModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center drawer-backdrop" onclick="if(event.target===this) closeSuggestModal()">
-  <div class="drawer-panel w-full max-w-md rounded-t-3xl md:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
-    <div class="w-12 h-1.5 rounded-full mx-auto mb-4" style="background: var(--border);"></div>
-    <div class="flex items-center justify-between gap-3 mb-4">
-      <h3 class="font-heading text-xl font-extrabold">اقترح تلخيصًا جديدًا</h3>
-      <button type="button" onclick="closeSuggestModal()" class="icon-btn shrink-0" aria-label="إغلاق"><i data-lucide="x" class="w-[18px] h-[18px]"></i></button>
+  <div class="drawer-panel w-full md:max-w-2xl rounded-t-[28px] md:rounded-3xl flex flex-col h-[94dvh] md:h-auto md:max-h-[90vh]" role="dialog" aria-modal="true" aria-labelledby="sugHeading">
+    <div class="shrink-0 px-5 sm:px-7 pt-3 pb-4 border-b" style="border-color: var(--border);">
+      <div class="w-12 h-1.5 rounded-full mx-auto mb-3 md:hidden" style="background: var(--border);"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="sugHeading" class="font-heading text-xl sm:text-2xl font-extrabold">اقترح تلخيصًا جديدًا</h3>
+        <button type="button" onclick="closeSuggestModal()" class="close-btn" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
     </div>
-    <form id="suggestForm" onsubmit="submitSuggestion(event)" class="space-y-3.5">
+    <form id="suggestForm" onsubmit="submitSuggestion(event)" class="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-5">
       <div>
-        <label for="sugTitle" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">اسم الموضوع</label>
-        <input id="sugTitle" required type="text" minlength="3" maxlength="140" placeholder="مثال: رعاية مريض السكري" class="w-full h-11 px-3.5 rounded-xl border text-sm focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+        <label for="sugTitle" class="block text-sm font-bold mb-2">اسم الموضوع</label>
+        <input id="sugTitle" required type="text" minlength="3" maxlength="140" placeholder="مثال: رعاية مريض السكري" class="w-full h-12 px-4 rounded-2xl border text-[15px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label for="sugYear" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">السنة الدراسية</label><select id="sugYear" onchange="onSuggestYearChange()" class="w-full h-11 px-3 rounded-xl border text-xs font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
-        <div><label for="sugTerm" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">الترم</label><select id="sugTerm" onchange="onSuggestTermChange()" class="w-full h-11 px-3 rounded-xl border text-xs font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="sugYear" class="block text-sm font-bold mb-2">الفرقة</label><select id="sugYear" onchange="onSuggestYearChange()" class="w-full h-12 px-3 rounded-2xl border text-sm font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
+        <div><label for="sugTerm" class="block text-sm font-bold mb-2">الترم</label><select id="sugTerm" onchange="onSuggestTermChange()" class="w-full h-12 px-3 rounded-2xl border text-sm font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label for="sugSubject" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">اسم المادة</label><select id="sugSubject" class="w-full h-11 px-3 rounded-xl border text-xs font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
-        <div id="sugCategoryWrap"><label for="sugCategory" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">التصنيف</label><select id="sugCategory" class="w-full h-11 px-3 rounded-xl border text-xs font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="sugSubject" class="block text-sm font-bold mb-2">اسم المادة</label><select id="sugSubject" class="w-full h-12 px-3 rounded-2xl border text-sm font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
+        <div id="sugCategoryWrap"><label for="sugCategory" class="block text-sm font-bold mb-2">التصنيف</label><select id="sugCategory" class="w-full h-12 px-3 rounded-2xl border text-sm font-bold focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"></select></div>
       </div>
       <div>
-        <label for="sugUrl" class="block text-xs font-bold mb-1.5" style="color: var(--text-muted);">رابط التلخيص (Drive أو YouTube)</label>
-        <input id="sugUrl" required type="url" dir="ltr" placeholder="https://drive.google.com/..." class="w-full h-11 px-3.5 rounded-xl border text-sm text-left focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);" />
+        <label for="sugUrl" class="block text-sm font-bold mb-2">رابط التلخيص (Drive أو YouTube)</label>
+        <input id="sugUrl" required type="url" dir="ltr" placeholder="https://drive.google.com/..." class="w-full h-12 px-4 rounded-2xl border text-[15px] text-left focus:outline-none" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);" />
       </div>
       <input id="sugHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />
-      <button type="submit" id="sugSubmit" class="btn-primary w-full h-12 text-sm flex items-center justify-center gap-2 mt-1"><i data-lucide="send" class="w-4 h-4"></i>إرسال</button>
     </form>
+    <div class="shrink-0 px-5 sm:px-7 py-4 border-t flex gap-3" style="border-color: var(--border);">
+      <button type="button" onclick="closeSuggestModal()" class="flex-1 h-12 rounded-2xl border text-sm font-bold" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);">إلغاء</button>
+      <button type="submit" form="suggestForm" id="sugSubmit" class="btn-primary flex-[2] h-12 text-sm flex items-center justify-center gap-2"><i data-lucide="send" class="w-4 h-4"></i>إرسال</button>
+    </div>
+  </div>
+</div>
+
+<div id="menuDrawer" class="hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="القائمة">
+  <div class="menu-backdrop absolute inset-0" onclick="closeMenu()"></div>
+  <aside class="menu-panel absolute top-0 bottom-0 left-0 w-[88vw] max-w-sm overflow-y-auto p-5 flex flex-col gap-4" style="background: var(--bg); border-right: 1px solid var(--border);">
+    <div class="flex items-center justify-between">
+      <h3 class="font-heading text-lg font-extrabold">القائمة</h3>
+      <button type="button" onclick="closeMenu()" class="close-btn" aria-label="إغلاق القائمة"><i data-lucide="x"></i></button>
+    </div>
+    <div id="menuBody" class="flex flex-col gap-3"></div>
+    <div class="mt-auto pt-4 text-center text-[11px]" style="color: var(--text-muted);">made by MR Eslam Ashraf</div>
+  </aside>
+</div>
+
+<div id="infoModal" class="hidden fixed inset-0 z-[70] flex items-end md:items-center justify-center drawer-backdrop" onclick="if(event.target===this) closeInfo()">
+  <div class="drawer-panel w-full md:max-w-md rounded-t-[28px] md:rounded-3xl p-5 sm:p-6" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-between gap-3 mb-5">
+      <h3 id="infoTitle" class="font-heading text-lg font-extrabold"></h3>
+      <button type="button" onclick="closeInfo()" class="close-btn" aria-label="إغلاق"><i data-lucide="x"></i></button>
+    </div>
+    <div id="infoBody"></div>
   </div>
 </div>
 
