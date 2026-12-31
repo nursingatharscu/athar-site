@@ -10,7 +10,7 @@ export function tooMany(ip, max = 8, windowMs = 10 * 60 * 1000) {
   return list.length > max;
 }
 
-export async function forward(req, res, { envName, pick }) {
+export async function forward(req, res, { envName, pick, max = 8 }) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false });
     return;
@@ -21,7 +21,7 @@ export async function forward(req, res, { envName, pick }) {
     return;
   }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (tooMany(ip)) {
+  if (tooMany(ip, max)) {
     res.status(429).json({ ok: false, error: 'rate' });
     return;
   }

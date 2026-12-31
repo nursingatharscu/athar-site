@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { AlertCircle, Download, ExternalLink, LayoutGrid, Loader2, Maximize2, Minimize2, Printer, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertCircle, ExternalLink, LayoutGrid, Loader2, Maximize2, Minimize2, Printer, ZoomIn, ZoomOut } from "lucide-react";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
@@ -203,19 +203,6 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
     return blobUrl.current;
   };
 
-  const download = async () => {
-    try {
-      const href = await bytesUrl();
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = `${title}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch {
-      window.open(url, "_blank", "noopener");
-    }
-  };
 
   const print = async () => {
     try {
@@ -289,7 +276,6 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
         </label>
         <span className="pdf-spacer" />
         <button type="button" onClick={() => void print()} aria-label="طباعة" title="طباعة" disabled={!doc}><Printer size={18} /></button>
-        <button type="button" onClick={() => void download()} aria-label="تحميل" title="تحميل" disabled={!doc}><Download size={18} /></button>
         <button type="button" onClick={toggleFullscreen} aria-label={fullscreenOn ? "إغلاق ملء الشاشة" : "ملء الشاشة"} title={fullscreenOn ? "إغلاق ملء الشاشة" : "ملء الشاشة"}>{fullscreenOn ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
       </div>
       {!doc && !error && <div className="pdf-progress" role="progressbar" aria-label="تحميل الملف"><i style={{ width: `${Math.max(6, progress * 100)}%` }} /></div>}

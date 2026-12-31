@@ -6,5 +6,10 @@
       "source": "/((?!api/).*)",
       "destination": "/"
     }
-  ]
+  ],
+  "functions": {
+    "api/push-send.js": {
+      "maxDuration": 30
+    }
+  }
 }

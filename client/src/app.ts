@@ -14,6 +14,7 @@ const ACADEMIC_YEARS = [
 const CATALOG_URL = import.meta.env.VITE_CATALOG_URL || '/api/catalog';
 const CACHE_KEY = 'athar_catalog_v2';
 const STORE_KEY = 'athar_ui_v2';
+const VAPID_PUBLIC_KEY = 'BLUrRczcQKKNqp3KhHYSerVPljKlwU2XP7hUdK7z5uIf2E49P-ZuPRea9O59z6bpzyxjC2UUIwmOWOSkFAK0khM';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => { try { const x = new URL(String(u || '')); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : ''; } catch { return ''; } };
@@ -63,6 +64,9 @@ function ingest(cat) {
     pdfs: (m.pdfs || []).map((x, i, a) => mediaItem(x, i, a.length, 'pdf')).filter(Boolean),
     videos: (m.videos || []).map((x, i, a) => mediaItem(x, i, a.length, 'video')).filter(Boolean),
   })).sort((a, b) => b.createdAt - a.createdAt);
+  SUMMARIES.forEach((m) => {
+    if (!m.pdfs.length && !m.videos.length && driveId(m.drive_url)) m.pdfs = [mediaItem({ title: '', url: m.drive_url }, 0, 1, 'pdf')];
+  });
 }
 
 const state = {
@@ -78,6 +82,8 @@ const state = {
   activeCategory: 'الكل',
   favorites: [],
   lastReadId: '',
+  push: false,
+  termChosen: false,
   readerKind: 'pdf',
   readerItemIndex: { pdf: 0, video: 0 },
   readerFocus: false,
@@ -92,6 +98,8 @@ try {
     if (Array.isArray(saved.favorites)) state.favorites = saved.favorites;
     if (typeof saved.dark === 'boolean') state.dark = saved.dark;
     if (saved.lastReadId) state.lastReadId = saved.lastReadId;
+    if (typeof saved.push === 'boolean') state.push = saved.push;
+    if (typeof saved.termChosen === 'boolean') state.termChosen = saved.termChosen;
   }
 } catch {}
 state.selectedYear = state.myTerm.year;
@@ -101,9 +109,10 @@ function persist() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       myTerm: state.myTerm, email: state.email, name: state.name,
-      favorites: state.favorites, dark: state.dark, lastReadId: state.lastReadId,
+      favorites: state.favorites, dark: state.dark, lastReadId: state.lastReadId, push: state.push, termChosen: state.termChosen,
     }));
   } catch {}
+  schedulePushSync();
 }
 
 const directPdfs = (m) => m.pdfs.filter((p) => !p.driveId);
@@ -393,7 +402,6 @@ function renderHome() {
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-heading text-lg font-extrabold shrink-0" style="background: var(--primary-soft); color: var(--primary);">0${y.number}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-heading text-base font-extrabold">${y.label}</div>
-                  <div class="text-xs truncate" style="color: var(--text-muted);">${y.terms.map(t => t.label).join(' · ')}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0 text-xs font-bold" style="color: var(--text-muted);">
                   <span>${count} مواد</span>
@@ -732,11 +740,6 @@ function renderReader() {
           ${items.map((it, idx) => `<button type="button" onclick="setReaderItem('${kind}', ${idx})" class="chip ${idx === activeIdx ? 'active' : ''}">${it.title}</button>`).join('')}
         </div>` : ''}
       <div id="mediaSlot"></div>
-      ${m.drive_url ? `
-        <a href="${esc(m.drive_url)}" target="_blank" rel="noopener" class="w-full h-11 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition hover:opacity-85" style="background: var(--surface); border-color: var(--border); color: var(--text-muted);">
-          <i data-lucide="external-link" class="w-4 h-4"></i>
-          فتح الملف الأصلي على Google Drive
-        </a>` : ''}
     </div>`;
 }
 
@@ -766,9 +769,8 @@ function driveEmbedHtml(cur) {
     <div class="card p-6 text-center space-y-4">
       <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style="background: var(--primary-soft); color: var(--primary);"><i data-lucide="file-text" class="w-7 h-7"></i></div>
       <div class="font-heading font-bold text-[15px]">${cur.title}</div>
-      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+      <div class="flex flex-col gap-2.5">
         <a href="${esc(cur.url)}" target="_blank" rel="noopener" class="btn-primary inline-flex items-center justify-center gap-2 px-6 h-12 text-sm"><i data-lucide="external-link" class="w-4 h-4"></i> فتح الملف</a>
-        <a href="https://drive.google.com/uc?export=download&amp;id=${cur.driveId}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-2xl border text-sm font-bold" style="background: var(--surface-alt); border-color: var(--border); color: var(--text);"><i data-lucide="download" class="w-4 h-4"></i> تحميل</a>
       </div>
     </div>`;
 }
@@ -828,7 +830,7 @@ function render() {
     return;
   }
   const rm = state.view === 'reader' ? getSummary(state.selectedSummaryId) : null;
-  const missing = (state.view === 'subject' && !getSubject(state.selectedSubjectId)) || (state.view === 'reader' && (!rm || !hasReader(rm)));
+  const missing = (state.view === 'subject' && !getSubject(state.selectedSubjectId)) || (state.view === 'reader' && (!rm || (!hasReader(rm) && !rm.pdfs.length)));
   if (state.view !== 'reader' || missing) releaseMedia();
   if (missing) root.innerHTML = panel('المحتوى المطلوب غير متاح هنا.<br>' + (rm && singleLink(rm)
     ? `<a href="${esc(singleLink(rm))}" target="_blank" rel="noopener" class="btn-primary inline-flex items-center mt-4 px-5 h-10 text-xs">فتح على Drive</a>`
@@ -858,7 +860,7 @@ function openTermPicker() {
   document.getElementById('termModal').classList.remove('hidden');
   refreshIcons();
 }
-function closeTermPicker() { document.getElementById('termModal').classList.add('hidden'); }
+function closeTermPicker() { document.getElementById('termModal').classList.add('hidden'); pendingEnablePush = false; }
 async function postJson(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
@@ -867,6 +869,7 @@ async function postJson(url, body) {
 }
 async function saveTermPreferences(e) {
   e.preventDefault();
+  const resumePush = pendingEnablePush;
   const name = document.getElementById('prefsName').value.trim();
   const email = document.getElementById('prefsEmail').value.trim().toLowerCase();
   const hp = document.getElementById('prefsHp').value;
@@ -875,6 +878,7 @@ async function saveTermPreferences(e) {
     if (name.length < 2) { showToast('اكتب اسمك'); document.getElementById('prefsName').focus(); return; }
   }
   state.myTerm = { year: draftTerm.year, term: draftTerm.term };
+  state.termChosen = true;
   state.email = email;
   state.name = name;
   persist();
@@ -893,6 +897,7 @@ async function saveTermPreferences(e) {
   }
   closeTermPicker();
   render();
+  if (resumePush) enableNotifications();
 }
 
 // ---------------------------------------------------------------- suggest a summary (link only)
@@ -966,6 +971,11 @@ function renderMenuBody() {
   const sw = `<span class="relative inline-block w-11 h-6 rounded-full shrink-0" style="background: ${state.dark ? 'var(--primary)' : 'var(--border)'};"><span class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all" style="${state.dark ? 'right: 2px;' : 'right: 22px;'}"></span></span>`;
   const rows = [];
   if (!isStandalone()) rows.push(menuRow('smartphone', 'تثبيت التطبيق', 'installApp()'));
+  if (pushSupported() || (isIOS() && !isStandalone())) {
+    const on = pushOn();
+    rows.push(menuRow(on ? 'bell-off' : 'bell', on ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات', on ? 'disableNotifications()' : 'enableNotifications()',
+      on ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: var(--primary-soft); color: var(--primary);">مفعّلة</span>' : ''));
+  }
   rows.push(menuRow('plus-circle', 'اقترح ملخص', 'closeMenu(); openSuggestModal()'));
   rows.push(menuRow('info', 'عن Mr Eslam', "closeMenu(); navigate('about')"));
   rows.push(menuRow(state.dark ? 'sun' : 'moon', 'الوضع الليلي', 'toggleTheme()', sw));
@@ -1019,6 +1029,97 @@ async function installApp() {
     ? `<ol class="space-y-4">${step(1, '', 'افتح الموقع من متصفح <b>Safari</b>.')}${step(2, '', 'اضغط زر <b>المشاركة</b> في شريط المتصفح.')}${step(3, '', 'اختار <b>إضافة إلى الشاشة الرئيسية</b>، وبعدها <b>إضافة</b>.')}</ol>`
     : `<ol class="space-y-4">${step(1, '', 'افتح قائمة المتصفح (النقط الثلاث ⋮).')}${step(2, '', 'اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.')}</ol>`);
 }
+
+// ---------------------------------------------------------------- push notifications
+let pendingEnablePush = false;
+let lastPushSig = '';
+let pushTimer = null;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const urlB64ToU8 = (b64) => {
+  const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+};
+const termKey = () => `${state.myTerm.year}:${state.myTerm.term}`;
+const favSubjectIds = () => state.favorites.filter((id) => SUBJECTS.some((s) => s.id === id));
+const pushSig = () => termKey() + '|' + favSubjectIds().slice().sort().join(',');
+const postPush = (action, subscription) => postJson('/api/push', { action, subscription, term: termKey(), favs: favSubjectIds() });
+const pushOn = () => state.push && pushSupported() && Notification.permission === 'granted';
+
+async function enableNotifications() {
+  if (!pushSupported()) {
+    closeMenu();
+    openInfo('الإشعارات على الآيفون', isIOS() && !isStandalone()
+      ? '<p class="text-sm leading-relaxed mb-4">الإشعارات بتشتغل على الآيفون بعد تثبيت أثر على الشاشة الرئيسية، وبعدها افتحه من الأيقونة وفعّل الإشعارات من القائمة.</p><button type="button" onclick="closeInfo(); installApp()" class="btn-primary w-full h-12 text-sm">طريقة التثبيت</button>'
+      : '<p class="text-sm leading-relaxed">متصفحك الحالي مش بيدعم الإشعارات.</p>');
+    return;
+  }
+  if (!state.termChosen) {
+    pendingEnablePush = true;
+    closeMenu();
+    showToast('اختار فرقتك وترمك الأول');
+    openTermPicker();
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      showToast(permission === 'denied' ? 'الإشعارات مقفولة من إعدادات المتصفح' : 'لم يتم تفعيل الإشعارات');
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(VAPID_PUBLIC_KEY) });
+    await postPush('subscribe', sub.toJSON());
+    state.push = true;
+    lastPushSig = pushSig();
+    persist();
+    showToast('تم تفعيل الإشعارات');
+    refreshMenu();
+  } catch {
+    showToast('تعذّر تفعيل الإشعارات الآن. جرّب بعد قليل');
+  }
+}
+async function disableNotifications() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const json = sub.toJSON();
+      await sub.unsubscribe();
+      try { await postPush('unsubscribe', json); } catch {}
+    }
+  } catch {}
+  state.push = false;
+  persist();
+  showToast('تم إيقاف الإشعارات');
+  refreshMenu();
+}
+function schedulePushSync() {
+  if (!state.push) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    if (pushSig() === lastPushSig) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      await postPush('subscribe', sub.toJSON());
+      lastPushSig = pushSig();
+    } catch {}
+  }, 1500);
+}
+async function ensurePushOnLoad() {
+  if (!state.push || !pushSupported()) return;
+  if (Notification.permission !== 'granted') { state.push = false; persist(); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(VAPID_PUBLIC_KEY) });
+    await postPush('subscribe', sub.toJSON());
+    lastPushSig = pushSig();
+  } catch {}
+}
+
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 // ---------------------------------------------------------------- boot
@@ -1041,7 +1142,9 @@ async function loadCatalog() {
     if (!ready) loadError = true;
   }
   if (!(state.view === 'reader' && media.el)) render();
+  if (ready && !pushChecked) { pushChecked = true; ensurePushOnLoad(); }
 }
+let pushChecked = false;
 
 Object.assign(window, {
   state, navigate, render, esc, loadCatalog,
@@ -1049,7 +1152,7 @@ Object.assign(window, {
   openSuggestModal, closeSuggestModal, onSuggestYearChange, onSuggestTermChange, submitSuggestion,
   toggleTheme, toggleFavorite, copyText, showToast, renderSearchResults,
   toggleReaderFocus, setReaderKind, setReaderItem,
-  openSummary, openMenu, closeMenu, openInfo, closeInfo, installApp,
+  openSummary, openMenu, closeMenu, openInfo, closeInfo, installApp, enableNotifications, disableNotifications,
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeTermPicker(); closeSuggestModal(); closeMenu(); closeInfo(); }
